@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agenda de Bea</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6b4bc4">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f4fa;--card:#fff;--ink:#241f33;--mute:#6d6782;--line:#e4e0ee;--acc:#6b4bc4;--accink:#fff;--int:#0f7c72;--est:#9a5b00;--per:#b0356b}
+@media (prefers-color-scheme:dark){:root{--bg:#15131c;--card:#1f1c29;--ink:#eeebf7;--mute:#a49ebb;--line:#322e42;--acc:#a98bff;--accink:#17122a;--int:#4fd1c3;--est:#f0b457;--per:#ff8abb}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px 14px 40px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:0 12px}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 10px;width:100%;min-width:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1{font-size:1.35rem;margin:0}
+h2{font-size:1rem;margin:22px 0 8px}
+.mute{color:var(--mute);font-size:.9rem}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.week{display:grid;grid-template-columns:44px repeat(7,1fr) 44px;gap:4px;margin:12px 0}
+.week button{padding:4px 0;font-size:.75rem;line-height:1.2;min-width:0}
+.week b{display:block;font-size:1rem}
+.week .sel{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.week .has::after{content:"•";display:block;line-height:.5}
+progress{width:100%;height:10px;accent-color:var(--acc)}
+</style>
+<header><div><h1>Hola, Bea 🌷</h1><div class="mute" id="fecha"></div></div><button id="hoy">Hoy</button></header>
+<nav class="week" id="week" aria-label="Semana"></nav>
+<progress id="prog" max="1" value="0"></progress>
+<div class="mute" id="resumen"></div>
+
+
+<style>
+form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+form .full{grid-column:1/-1}
+form .add{background:var(--acc);color:var(--accink);border:0;font-weight:600}
+ul{list-style:none;margin:12px 0 0;padding:0}
+li{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;padding:6px 6px 6px 12px;margin-bottom:8px}
+li input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--acc)}
+li label{flex:1;min-width:0;overflow-wrap:anywhere}
+li.done label span{text-decoration:line-through;color:var(--mute)}
+li small{display:block;color:var(--c);font-size:.8rem}
+li button{border:0;min-width:44px;color:var(--mute)}
+#traer{width:100%;margin-top:4px}
+.campo{font-size:.85rem;color:var(--mute);min-width:0}
+.campo input,.campo select{display:block;font-size:1rem;color:var(--ink)}
+.imp{display:flex;align-items:center;gap:10px;min-height:44px}
+.imp input{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+</style>
+<h2>Mi agenda</h2>
+<form id="form">
+<input class="full" id="txt" placeholder="¿Qué tienes que hacer?" required aria-label="Actividad">
+<label class="campo">Hora (opcional)<input type="time" id="hora"></label>
+<label class="campo">Tipo<select id="cat"><option value="int">🏥 Internado</option><option value="est">📚 Estudio</option><option value="per">💜 Personal</option></select></label>
+<label class="full imp"><input type="checkbox" id="imp"> ⭐ Es importante</label>
+<select class="full" id="antes" aria-label="Recordatorio"><option value="0">🔔 Avisar a la hora</option><option value="10" selected>🔔 Avisar 10 min antes</option><option value="30">🔔 Avisar 30 min antes</option><option value="60">🔔 Avisar 1 hora antes</option><option value="-1">🔕 Sin aviso</option></select>
+<button class="full add">Agregar</button>
+</form>
+<ul id="lista"></ul>
+<button id="traer" hidden></button>
+
+<h2>📝 Notas del día</h2>
+<textarea id="notas" rows="4" placeholder="Ideas, recordatorios, dudas para preguntar..."></textarea>
+<p class="mute" id="aviso">Se guarda solo, en este dispositivo y navegador. Los avisos flotantes aparecen solo con la agenda abierta; para avisos con el celular cerrado toca 📅 y guarda en Google Calendar. No anotes datos de pacientes.</p>
+</main>
+<style>
+#avisos{position:fixed;left:10px;right:10px;bottom:12px;max-width:540px;margin:auto;max-height:70vh;overflow:auto;z-index:9}
+.al{background:var(--card);border:2px solid var(--acc);border-radius:14px;padding:12px;margin-top:8px;box-shadow:0 8px 24px #0004;animation:sube .3s}
+.al div{display:flex;gap:8px;margin-top:8px}
+.al div button{flex:1}
+@keyframes sube{from{transform:translateY(20px);opacity:0}}
+li a{font-size:1.2rem;text-decoration:none;min-width:36px;text-align:center;padding:10px 0}
+main{padding-bottom:120px}
+</style>
+<div id="avisos" role="alert"></div>
+<script>
+const $=id=>document.getElementById(id), KEY='agendaBea';
+const CAT={int:'Internado',est:'Estudio',per:'Personal'};
+let data={};
+const visibles=new Set();
+Object.values(data).forEach((o,n)=>{if(o.foco){o.tareas.push({id:Date.now()+n,x:o.foco,h:'',c:'per',a:-1,i:true,ok:false});o.foco=''}});
+try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+let sel=new Date(); sel.setHours(12,0,0,0);
+let today=iso(sel);
+const day=(k=iso(sel))=>data[k]||(data[k]={foco:'',notas:'',tareas:[]});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){$('aviso').textContent='⚠️ Este navegador no permite guardar: se perderá al cerrar.'}}
+function pendientes(){ // pendientes de días anteriores al seleccionado
+  const k=iso(sel);
+  return Object.keys(data).filter(d=>d<k).flatMap(d=>data[d].tareas.filter(t=>!t.ok).map(t=>({d,t})));
+}
+function week(){
+  const w=$('week');w.textContent='';
+  const mon=add(sel,-((sel.getDay()+6)%7));
+  const btn=(html,label,fn,cls)=>{const b=document.createElement('button');b.type='button';b.innerHTML=html;b.setAttribute('aria-label',label);b.className=cls||'';b.onclick=fn;w.append(b)};
+  btn('‹','Semana anterior',()=>go(add(sel,-7)));
+  for(let i=0;i<7;i++){const d=add(mon,i),k=iso(d);
+    btn('LMMJVSD'[i]+'<b>'+d.getDate()+'</b>',d.toLocaleDateString('es-CL'),()=>go(d),(k===iso(sel)?'sel ':'')+(data[k]?.tareas.some(t=>!t.ok)?'has':''));}
+  btn('›','Semana siguiente',()=>go(add(sel,7)));
+}
+function render(){
+  const o=day();
+  $('fecha').textContent=sel.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'});
+  const ul=$('lista');ul.textContent='';
+  [...o.tareas].sort((a,b)=>(!!b.i-!!a.i)||(a.h||'99').localeCompare(b.h||'99')).forEach(t=>{
+    const li=document.createElement('li');li.style.setProperty('--c','var(--'+t.c+')');li.className=t.ok?'done':'';
+    const c=document.createElement('input');c.type='checkbox';c.checked=t.ok;c.id='t'+t.id;
+    c.onchange=()=>{t.ok=c.checked;save();render()};
+    const l=document.createElement('label');l.htmlFor=c.id;
+    const s=document.createElement('span');s.textContent=(t.i?'⭐ ':'')+t.x;
+    const m=document.createElement('small');m.textContent=(t.h?t.h+' · ':'')+CAT[t.c];
+    l.append(s,m);
+    const del=document.createElement('button');del.textContent='✕';del.setAttribute('aria-label','Borrar '+t.x);
+    del.onclick=()=>{ if(del.textContent==='✕'){del.textContent='¿Borrar?';setTimeout(()=>del.textContent='✕',3000);return}
+      o.tareas=o.tareas.filter(y=>y!==t);save();render()};
+    li.append(c,l);
+    if(t.h&&!t.ok){const g=document.createElement('a');g.textContent='📅';g.href=gcal(t,iso(sel));g.target='_blank';g.rel='noopener';g.setAttribute('aria-label','Agregar al calendario del celular: '+t.x);li.append(g)}
+    li.append(del);ul.append(li);
+  });
+  const n=o.tareas.length,h=o.tareas.filter(t=>t.ok).length;
+  $('prog').value=n?h/n:0;
+  $('resumen').textContent=!n?'Nada anotado todavía.':h===n?'¡Todo listo! 🎉':h+' de '+n+' completadas';
+  const p=pendientes().length;
+  $('traer').hidden=!p;$('traer').textContent='↪ Traer '+p+' pendiente(s) de días anteriores';
+  week();
+  limpiar();
+}
+function go(d){sel=d;$('notas').value=day().notas;render()}
+$('form').onsubmit=e=>{e.preventDefault();const x=$('txt').value.trim();if(!x)return;
+  day().tareas.push({id:Date.now(),x,h:$('hora').value,c:$('cat').value,a:+$('antes').value,i:$('imp').checked,ok:false});
+  $('txt').value='';$('hora').value='';$('imp').checked=false;save();render();revisar()};
+$('traer').onclick=()=>{pendientes().forEach(({d,t})=>{data[d].tareas=data[d].tareas.filter(y=>y!==t);day().tareas.push(t)});save();render()};
+$('notas').oninput=e=>{day().notas=e.target.value;save()};
+$('hoy').onclick=()=>{const d=new Date();d.setHours(12,0,0,0);go(d)};
+// ---- recordatorios ----
+let audio;
+document.addEventListener('pointerdown',()=>{try{audio=audio||new AudioContext();audio.resume()}catch(e){}});
+function sonar(){try{if(audio){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.35)}navigator.vibrate?.(200)}catch(e){}}
+function gcal(t,k){
+  const ini=new Date(k+'T'+t.h), f=d=>iso(d).replace(/-/g,'')+'T'+d.toTimeString().slice(0,8).replace(/:/g,'');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(t.x)+'&dates='+f(ini)+'/'+f(new Date(+ini+36e5));
+}
+function revisar(){
+  const k=iso(new Date()), ahora=Date.now();
+  (data[k]?.tareas||[]).forEach(t=>{
+    if(t.ok||!t.h||t.a===-1||t.visto||visibles.has(t.id))return;
+    const cuando=t.luego||+new Date(k+'T'+t.h)-(t.a??10)*6e4;
+    if(ahora>=cuando)mostrar(t,k);
+  });
+}
+function mostrar(t,k){
+  visibles.add(t.id);
+  const box=document.createElement('div');box.className='al';box.dataset.id=t.id;
+  const txt=document.createElement('strong');txt.textContent='⏰ '+t.h+' · '+t.x;
+  const row=document.createElement('div');
+  const b=(nombre,fn)=>{const x=document.createElement('button');x.type='button';x.textContent=nombre;x.onclick=()=>{fn();save();box.remove();visibles.delete(t.id);render()};row.append(x)};
+  b('✅ Hecho',()=>t.ok=true);
+  b('💤 10 min',()=>t.luego=Date.now()+6e5);
+  b('Cerrar',()=>t.visto=true);
+  box.append(txt,row);$('avisos').append(box);sonar();
+}
+function limpiar(){ // quita avisos de actividades ya hechas o borradas
+  const vivas=new Set((data[iso(new Date())]?.tareas||[]).filter(t=>!t.ok).map(t=>t.id));
+  [...$('avisos').children].forEach(b=>{const id=+b.dataset.id;if(!vivas.has(id)){b.remove();visibles.delete(id)}});
+}
+setInterval(revisar,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)revisar()});
+document.addEventListener('visibilitychange',()=>{const k=iso(new Date());if(!document.hidden&&k!==today){today=k;$('hoy').click()}});
+go(sel);
+revisar();
+</script>
+</body>
+</html>
